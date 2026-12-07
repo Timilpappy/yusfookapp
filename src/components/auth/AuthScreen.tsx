@@ -114,7 +114,7 @@ export function AuthScreen({ initialView }: { initialView?: AuthView }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState('');
+  const [role, setRole] = useState<'associate' | 'admin'>('associate');
   const [department, setDepartment] = useState<Department>('yuscoop');
   const [employeeId, setEmployeeId] = useState('');
 
@@ -522,14 +522,15 @@ export function AuthScreen({ initialView }: { initialView?: AuthView }) {
                     <label htmlFor="reg-role" className="block text-xs font-medium">
                       Role
                     </label>
-                    <input
+                    <select
                       id="reg-role"
-                      type="text"
                       value={role}
-                      onChange={(e) => setRole(e.target.value)}
-                      placeholder="e.g. Operations Officer"
+                      onChange={(e) => setRole(e.target.value as 'associate' | 'admin')}
                       className={inputClasses}
-                    />
+                    >
+                      <option value="associate">Associate (Department Access)</option>
+                      <option value="admin">Admin (Full System Access)</option>
+                    </select>
                   </div>
                 </div>
 
@@ -558,9 +559,10 @@ export function AuthScreen({ initialView }: { initialView?: AuthView }) {
                     <input
                       id="reg-emp-id"
                       type="text"
+                      required
                       value={employeeId}
                       onChange={(e) => setEmployeeId(e.target.value)}
-                      placeholder="e.g. YFC-42627"
+                      placeholder="e.g. YC-001"
                       className={inputClasses}
                     />
                   </div>

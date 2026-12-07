@@ -13,6 +13,7 @@ export interface UserProfile {
   department: Department;
   role?: string | null;
   phone?: string | null;
+  staff_id?: string | null;
   employee_id?: string | null;
   created_at?: string;
 }

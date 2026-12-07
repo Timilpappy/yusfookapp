@@ -109,8 +109,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const p = data as UserProfile;
       const merged: UserProfile = {
         ...p,
-        role: p.role || meta.role || null,
-        employee_id: p.employee_id || meta.employee_id || null,
+        role: p.role || meta.role || 'associate',
+        staff_id: p.staff_id || meta.staff_id || null,
+        employee_id: p.staff_id || p.employee_id || meta.staff_id || meta.employee_id || null,
         phone: p.phone || meta.phone || null,
       };
       setProfile(merged);
@@ -120,12 +121,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const fallbackDept = (meta.department as Department) || 'yuscoop';
     const fallbackName = meta.full_name || u.email?.split('@')[0] || 'Staff Member';
+    const fallbackRole = meta.role === 'admin' ? 'admin' : 'associate';
+    const fallbackStaffId = meta.staff_id || meta.employee_id || `YC-${u.id.slice(0, 6).toUpperCase()}`;
 
     const dbPayload = {
       id: u.id,
       email: u.email || '',
       full_name: fallbackName,
       department: fallbackDept,
+      role: fallbackRole,
+      staff_id: fallbackStaffId,
       phone: meta.phone || null,
     };
 
@@ -137,8 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const finalProfile: UserProfile = {
       ...((inserted as UserProfile) || dbPayload),
-      role: meta.role || null,
-      employee_id: meta.employee_id || null,
+      employee_id: fallbackStaffId,
     };
     setProfile(finalProfile);
     setActiveDepartment(finalProfile.department || 'yuscoop');
@@ -188,6 +192,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signUp = useCallback(
     async ({ email, password, fullName, department, phone, role, employeeId }: SignUpParams) => {
       setPasswordRecoveryMode(false);
+      const normalizedRole = role === 'admin' ? 'admin' : 'associate';
+      const normalizedStaffId =
+        employeeId?.trim() || `YC-${Math.floor(10000 + Math.random() * 90000)}`;
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -195,25 +203,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           data: {
             full_name: fullName,
             department,
-            phone: phone || null,
-            role: role || null,
-            employee_id: employeeId || null,
+            staff_id: normalizedStaffId,
+            role: normalizedRole,
+            phone: phone?.trim() || null,
           },
         },
       });
       if (error) return { error: error.message };
 
-      if (data.user) {
-        await supabase.from('profiles').upsert(
-          {
-            id: data.user.id,
-            email,
-            full_name: fullName,
-            department,
-            phone: phone || null,
-          },
-          { onConflict: 'id' }
-        );
+      if (data.user && data.session && phone?.trim()) {
+        await supabase
+          .from('profiles')
+          .update({ phone: phone.trim() })
+          .eq('id', data.user.id);
       }
       return { error: null };
     },
